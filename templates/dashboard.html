@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Overview</span>
+        <h2>Dashboard</h2>
+        <p>Track live attendance, active sessions, and daily activity from the browser interface.</p>
+    </div>
+    <div class="hero-badge">{{ training_status.num_students }} trained students</div>
+</section>
+
+<section class="metrics-grid">
+    <article class="metric-panel">
+        <span>Total active students</span>
+        <strong>{{ total_students }}</strong>
+    </article>
+    <article class="metric-panel">
+        <span>Attended today</span>
+        <strong>{{ present_today }}</strong>
+    </article>
+    <article class="metric-panel">
+        <span>Late today</span>
+        <strong>{{ late_today }}</strong>
+    </article>
+    <article class="metric-panel">
+        <span>Open sessions</span>
+        <strong>{{ open_sessions }}</strong>
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Quick actions</span>
+                <h3>Jump back in</h3>
+            </div>
+        </div>
+        <div class="button-row">
+            {% if current_user.role in ['admin', 'teacher'] %}
+            <a class="primary-button" href="{{ url_for('attendance') }}">Manage attendance sessions</a>
+            <a class="secondary-button" href="{{ url_for('timetable') }}">Manage timetable</a>
+            <a class="secondary-button" href="{{ url_for('students') }}">Enroll a student</a>
+            {% endif %}
+            <a class="secondary-button" href="{{ url_for('records') }}">View records</a>
+        </div>
+    </article>
+
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Today</span>
+                <h3>Sessions</h3>
+            </div>
+        </div>
+        {% if today_sessions %}
+        <div class="list-stack">
+            {% for session in today_sessions %}
+            <article class="list-card">
+                <strong>{{ session.session_name }}</strong>
+                <span>{{ session.class_name }} · {{ session.subject_name }} · {{ session.teacher_name }}</span>
+                <span>{{ session.start_time }} · {{ session.status }}</span>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-copy">No sessions created for today.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="glass-panel top-gap">
+    <div class="panel-header">
+        <div>
+            <span class="eyebrow">Today</span>
+            <h3>Scheduled timetable slots</h3>
+        </div>
+    </div>
+    {% if timetable_today %}
+    <div class="list-stack">
+        {% for slot in timetable_today %}
+        <article class="list-card">
+            <strong>{{ slot.subject_name }} - {{ slot.class_name }}</strong>
+            <span>{{ slot.teacher_name }}{% if slot.room_name %} · {{ slot.room_name }}{% endif %}</span>
+            <span>{{ slot.start_time }} - {{ slot.end_time }}</span>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="muted-copy">No timetable slots scheduled for today.</p>
+    {% endif %}
+</section>
+
+<section class="glass-panel top-gap">
+    <div class="panel-header">
+        <div>
+            <span class="eyebrow">Today</span>
+            <h3>Recent attendance</h3>
+        </div>
+    </div>
+    {% if today_attendance %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Roll No</th>
+                    <th>Session</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in today_attendance %}
+                <tr>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.roll_number }}</td>
+                    <td>{{ row.subject_name or row.session_name or 'General' }}</td>
+                    <td>{{ row.time }}</td>
+                    <td><span class="status-pill status-{{ row.status|lower }}">{{ row.status }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted-copy">No attendance has been marked today.</p>
+    {% endif %}
+</section>
+{% endblock %}

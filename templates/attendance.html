@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Attendance{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Live recognition</span>
+        <h2>Take Attendance</h2>
+        <p>Create a class session manually or from the timetable, then use the browser camera to mark attendance with face recognition.</p>
+    </div>
+    <div class="hero-badge">
+        {% if training_status.is_trained %}Model ready{% else %}Train students first{% endif %}
+    </div>
+</section>
+
+<section class="content-grid wide-left">
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Session setup</span>
+                <h3>Create and select a class session</h3>
+            </div>
+        </div>
+
+        <form method="post" action="{{ url_for('create_attendance_session') }}" class="form-card">
+            <div class="grid-two">
+                <label>
+                    <span>Class</span>
+                    <input type="text" name="class_name" list="class-list" required>
+                    <datalist id="class-list">
+                        {% for class_name in classes %}
+                        <option value="{{ class_name }}"></option>
+                        {% endfor %}
+                    </datalist>
+                </label>
+                <label>
+                    <span>Subject</span>
+                    <input type="text" name="subject_name" required>
+                </label>
+            </div>
+
+            <div class="grid-two">
+                <label>
+                    <span>Session name</span>
+                    <input type="text" name="session_name" placeholder="Optional custom label">
+                </label>
+                <label>
+                    <span>Teacher</span>
+                    <input type="text" name="teacher_name" value="{{ current_user.name }}">
+                </label>
+            </div>
+
+            <div class="grid-two">
+                <label>
+                    <span>Room</span>
+                    <input type="text" name="room_name" placeholder="Optional room / lab">
+                </label>
+            </div>
+
+            <div class="filters-row">
+                <label>
+                    <span>Date</span>
+                    <input type="date" name="session_date" value="{{ today.isoformat() }}" required>
+                </label>
+                <label>
+                    <span>Start time</span>
+                    <input type="time" name="start_time" required>
+                </label>
+                <label>
+                    <span>Late after</span>
+                    <input type="time" name="late_after_time">
+                </label>
+                <label>
+                    <span>End time</span>
+                    <input type="time" name="end_time">
+                </label>
+            </div>
+
+            <div class="button-row">
+                <button type="submit" class="primary-button">Create session</button>
+            </div>
+        </form>
+
+        {% if sessions_today %}
+        <div class="panel-header top-gap">
+            <div>
+                <span class="eyebrow">Today</span>
+                <h3>Available sessions</h3>
+            </div>
+        </div>
+
+        <form method="get" class="filters-row">
+            <label>
+                <span>Select session</span>
+                <select name="session_id">
+                    {% for item in sessions_today %}
+                    <option value="{{ item.id }}" {% if current_session and current_session.id == item.id %}selected{% endif %}>
+                        {{ item.session_name }} · {{ item.class_name }} · {{ item.start_time }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit" class="secondary-button">Load session</button>
+        </form>
+
+        <div class="list-stack top-gap">
+            {% for item in sessions_today %}
+            <article class="list-card">
+                <strong>{{ item.session_name }}</strong>
+                <span>{{ item.class_name }} · {{ item.subject_name }} · {{ item.teacher_name }}</span>
+                <span>{{ item.session_date }} · {{ item.start_time }} · {{ item.status }}</span>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted-copy">No attendance sessions created for today yet.</p>
+        {% endif %}
+
+        <div class="panel-header top-gap">
+            <div>
+                <span class="eyebrow">Timetable-driven</span>
+                <h3>Create today&apos;s session from class schedule</h3>
+            </div>
+        </div>
+
+        {% if timetable_slots_today %}
+        <form method="post" action="{{ url_for('create_session_from_timetable') }}" class="filters-row">
+            <input type="hidden" name="session_date" value="{{ today.isoformat() }}">
+            <label>
+                <span>Today&apos;s slot</span>
+                <select name="slot_id">
+                    {% for slot in timetable_slots_today %}
+                    <option value="{{ slot.id }}">
+                        {{ slot.class_name }} · {{ slot.subject_name }} · {{ slot.start_time }}{% if slot.room_name %} · {{ slot.room_name }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit" class="primary-button">Create from timetable</button>
+        </form>
+        {% else %}
+        <p class="muted-copy">No active timetable slots exist for today. Add them on the Timetable page first.</p>
+        {% endif %}
+    </article>
+
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Current session</span>
+                <h3>Session summary</h3>
+            </div>
+        </div>
+
+        {% if current_session and session_summary %}
+        <div class="list-stack">
+            <article class="list-card">
+                <strong>{{ current_session.session_name }}</strong>
+                <span>{{ current_session.class_name }} · {{ current_session.subject_name }}</span>
+                <span>{{ current_session.teacher_name }}{% if current_session.room_name %} · {{ current_session.room_name }}{% endif %} · {{ current_session.session_date }} · {{ current_session.start_time }}</span>
+            </article>
+        </div>
+
+        <section class="metrics-grid compact-grid top-gap">
+            <article class="metric-panel"><span>Students</span><strong>{{ session_summary.total_students }}</strong></article>
+            <article class="metric-panel"><span>Present</span><strong>{{ session_summary.present_count }}</strong></article>
+            <article class="metric-panel"><span>Late</span><strong>{{ session_summary.late_count }}</strong></article>
+            <article class="metric-panel"><span>Absent</span><strong>{{ session_summary.absent_count }}</strong></article>
+        </section>
+
+        <div class="button-row">
+            <span class="status-pill status-{{ current_session.status|lower }}">{{ current_session.status }}</span>
+            {% if current_session.status == 'Open' %}
+            <form method="post" action="{{ url_for('close_attendance_session', session_id=current_session.id) }}">
+                <button type="submit" class="ghost-button">Close session and mark absentees</button>
+            </form>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="muted-copy">Create or select a session to start real-time attendance marking.</p>
+        {% endif %}
+    </article>
+</section>
+
+<section class="content-grid wide-left">
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Camera feed</span>
+                <h3>Recognition console</h3>
+            </div>
+        </div>
+
+        {% if not training_status.is_trained %}
+        <p class="muted-copy">No trained model found yet. Enroll students first so the browser attendance page has something to match against.</p>
+        <a class="primary-button" href="{{ url_for('students') }}">Go to student enrollment</a>
+        {% elif not current_session %}
+        <p class="muted-copy">Create or load a session before starting recognition.</p>
+        {% else %}
+        <div class="camera-grid">
+            <div class="camera-stage">
+                <video id="attendance-video" autoplay playsinline muted></video>
+                <canvas id="attendance-overlay"></canvas>
+            </div>
+            <div class="camera-sidebar">
+                <div class="progress-card">
+                    <span class="eyebrow">Active session</span>
+                    <strong>{{ current_session.session_name }}</strong>
+                    <span>{{ current_session.class_name }} · {{ current_session.subject_name }}{% if current_session.room_name %} · {{ current_session.room_name }}{% endif %}</span>
+                </div>
+                <div class="button-stack">
+                    <button type="button" class="primary-button" id="attendance-start">Start recognition</button>
+                    <button type="button" class="secondary-button" id="attendance-stop">Stop recognition</button>
+                </div>
+                <div class="progress-card">
+                    <span class="eyebrow">Status</span>
+                    <strong id="attendance-status">Idle</strong>
+                </div>
+                <div id="attendance-marked" class="list-stack"></div>
+            </div>
+        </div>
+        {% endif %}
+    </article>
+
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">{{ current_session.session_name if current_session else 'Today' }}</span>
+                <h3>Marked attendance</h3>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table id="attendance-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll No</th>
+                        <th>Subject</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in today_attendance %}
+                    <tr>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.roll_number }}</td>
+                        <td>{{ current_session.subject_name if current_session else (row.subject_name or '—') }}</td>
+                        <td>{{ row.time }}</td>
+                        <td>{{ row.status }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if training_status.is_trained and current_session %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const video = document.getElementById("attendance-video");
+    const overlay = document.getElementById("attendance-overlay");
+    const startButton = document.getElementById("attendance-start");
+    const stopButton = document.getElementById("attendance-stop");
+    const status = document.getElementById("attendance-status");
+    const markedList = document.getElementById("attendance-marked");
+    const tableBody = document.querySelector("#attendance-table tbody");
+    const sessionId = "{{ current_session.id }}";
+
+    let loopId = null;
+    let recognitionActive = false;
+    let requestInFlight = false;
+
+    const renderActivityList = (items) => {
+        markedList.innerHTML = items.map((item) => `
+            <article class="list-card">
+                <strong>${item.message || item.name || "Activity"}</strong>
+                <span>${item.name && item.roll_number ? `${item.name} · ${item.roll_number}` : (item.roll_number || "")}</span>
+                <span>${item.time || ""}</span>
+            </article>
+        `).join("");
+    };
+
+    const renderTable = (items) => {
+        tableBody.innerHTML = items.map((item) => `
+            <tr>
+                <td>${item.name}</td>
+                <td>${item.roll_number}</td>
+                <td>${item.subject_name || ""}</td>
+                <td>${item.time}</td>
+                <td>${item.status}</td>
+            </tr>
+        `).join("");
+    };
+
+    const stopRecognition = () => {
+        recognitionActive = false;
+        requestInFlight = false;
+        if (loopId) {
+            clearTimeout(loopId);
+            loopId = null;
+        }
+        VisionMark.stopCamera(video, overlay);
+        status.textContent = "Recognition stopped";
+        startButton.disabled = false;
+        stopButton.disabled = true;
+    };
+
+    const scheduleNextScan = () => {
+        if (!recognitionActive) {
+            return;
+        }
+        loopId = setTimeout(runScan, 1200);
+    };
+
+    const runScan = async () => {
+        if (!recognitionActive || requestInFlight) {
+            scheduleNextScan();
+            return;
+        }
+
+        if (!video.srcObject || !video.videoWidth || !video.videoHeight) {
+            status.textContent = "Waiting for camera feed...";
+            scheduleNextScan();
+            return;
+        }
+
+        requestInFlight = true;
+
+        try {
+            const frame = VisionMark.captureSingleFrame(video);
+            const result = await VisionMark.postJSON("{{ url_for('api_recognize_attendance') }}", { frame, session_id: sessionId });
+
+            if (!result.success) {
+                status.textContent = result.message || "Recognition error";
+                VisionMark.drawDetections(overlay, video, []);
+                return;
+            }
+
+            VisionMark.drawDetections(overlay, video, result.detections || []);
+            renderTable(result.today_attendance || []);
+            renderActivityList(result.events || []);
+            status.textContent = result.status_message || "Scanning faces...";
+        } catch (error) {
+            status.textContent = "Recognition error";
+        } finally {
+            requestInFlight = false;
+            scheduleNextScan();
+        }
+    };
+
+    startButton.addEventListener("click", async () => {
+        if (recognitionActive) {
+            return;
+        }
+
+        const cameraResult = await VisionMark.startCamera(video, overlay);
+        if (!cameraResult.success) {
+            status.textContent = cameraResult.message || "Unable to start camera";
+            VisionMark.showToast(cameraResult.message || "Unable to start camera.", "error");
+            return;
+        }
+
+        recognitionActive = true;
+        startButton.disabled = true;
+        stopButton.disabled = false;
+        status.textContent = "Scanning faces...";
+        runScan();
+    });
+
+    stopButton.addEventListener("click", () => {
+        stopRecognition();
+    });
+
+    stopButton.disabled = true;
+});
+</script>
+{% endif %}
+{% endblock %}

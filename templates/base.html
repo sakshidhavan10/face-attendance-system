@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}VisionMark{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+    {% if current_user %}
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark">VM</div>
+                <div>
+                    <h1>VisionMark</h1>
+                    <p>Face Attendance System</p>
+                </div>
+            </div>
+
+            <div class="sidebar-user">
+                <span class="eyebrow">Signed in as</span>
+                <strong>{{ current_user.name }}</strong>
+                <span class="role-pill">{{ current_user.role }}</span>
+            </div>
+
+            <nav class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+                {% if current_user.role in ['admin', 'teacher'] %}
+                <a href="{{ url_for('students') }}" class="{% if request.endpoint in ['students', 'api_enroll_student', 'delete_student'] %}active{% endif %}">Students</a>
+                <a href="{{ url_for('timetable') }}" class="{% if request.endpoint in ['timetable', 'create_timetable_slot', 'delete_timetable_slot'] %}active{% endif %}">Timetable</a>
+                <a href="{{ url_for('attendance') }}" class="{% if request.endpoint in ['attendance', 'api_recognize_attendance', 'create_attendance_session', 'create_session_from_timetable', 'close_attendance_session'] %}active{% endif %}">Take Attendance</a>
+                <a href="{{ url_for('reports') }}" class="{% if request.endpoint == 'reports' %}active{% endif %}">Reports</a>
+                {% endif %}
+                <a href="{{ url_for('records') }}" class="{% if request.endpoint in ['records', 'update_attendance_status'] %}active{% endif %}">Records</a>
+                {% if current_user.role == 'admin' %}
+                <a href="{{ url_for('users') }}" class="{% if request.endpoint in ['users', 'delete_user'] %}active{% endif %}">Users</a>
+                {% endif %}
+            </nav>
+
+            <a class="logout-link" href="{{ url_for('logout') }}">Log Out</a>
+        </aside>
+
+        <main class="main-content">
+            {% include 'partials/flash.html' %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+    {% else %}
+    <main class="auth-shell">
+        {% include 'partials/flash.html' %}
+        {% block auth_content %}{% endblock %}
+    </main>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

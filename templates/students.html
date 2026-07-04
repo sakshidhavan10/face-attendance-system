@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Students{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Enrollment</span>
+        <h2>Students</h2>
+        <p>Capture face samples in the browser, store richer student profiles, and rebuild the recognition model automatically.</p>
+    </div>
+    <div class="hero-badge">{{ students|length }} enrolled students</div>
+</section>
+
+<section class="students-stack">
+    <article class="glass-panel students-enroll-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">New student</span>
+                <h3>Enroll with webcam capture</h3>
+            </div>
+            <span class="tiny-note">Needs {{ training_images_count }} valid face samples</span>
+        </div>
+
+        <form id="enrollment-form" class="form-card students-enroll-grid">
+            <div class="students-form-fields">
+                <div class="grid-two">
+                    <label>
+                        <span>Full name</span>
+                        <input type="text" name="name" required>
+                    </label>
+                    <label>
+                        <span>Roll number</span>
+                        <input type="text" name="roll_number" required>
+                    </label>
+                </div>
+
+                <div class="grid-two">
+                    <label>
+                        <span>Class / Section</span>
+                        <input type="text" name="class_name" required>
+                    </label>
+                    <label>
+                        <span>Department</span>
+                        <input type="text" name="department" placeholder="Science, Commerce, BCA...">
+                    </label>
+                </div>
+
+                <div class="grid-two">
+                    <label>
+                        <span>Email</span>
+                        <input type="email" name="email">
+                    </label>
+                    <label>
+                        <span>Phone</span>
+                        <input type="text" name="phone">
+                    </label>
+                </div>
+
+                <div class="grid-two">
+                    <label>
+                        <span>Guardian name</span>
+                        <input type="text" name="guardian_name">
+                    </label>
+                    <label>
+                        <span>Guardian phone</span>
+                        <input type="text" name="guardian_phone">
+                    </label>
+                </div>
+            </div>
+
+            <div class="camera-grid students-camera-grid">
+                <div class="camera-stage camera-stage-large">
+                    <video id="enrollment-video" class="camera-video" autoplay playsinline muted></video>
+                    <canvas id="enrollment-overlay" class="camera-overlay"></canvas>
+                    <div class="camera-placeholder" id="enrollment-placeholder">
+                        <span class="eyebrow">Webcam preview</span>
+                        <strong>Camera feed will appear here</strong>
+                        <p class="muted-copy">Click Start camera, allow browser access, then keep the face centered in the frame.</p>
+                    </div>
+                </div>
+                <div class="camera-sidebar">
+                    <p class="muted-copy">This section now has a larger live preview so you can verify lighting, framing, and pose before capturing samples.</p>
+                    <div class="button-stack">
+                        <button type="button" class="secondary-button" id="enrollment-start-camera">Start camera</button>
+                        <button type="button" class="secondary-button" id="enrollment-stop-camera">Stop camera</button>
+                        <button type="submit" class="primary-button">Capture and enroll</button>
+                    </div>
+                    <div class="progress-card">
+                        <span class="eyebrow">Capture progress</span>
+                        <strong id="enrollment-progress">Waiting to start</strong>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </article>
+
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Roster</span>
+                <h3>Current students</h3>
+            </div>
+        </div>
+
+        {% if students %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Roll No</th>
+                        <th>Class</th>
+                        <th>Department</th>
+                        <th>Contact</th>
+                        <th>Guardian</th>
+                        <th>Face data</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.name }}</td>
+                        <td>{{ student.roll_number }}</td>
+                        <td>{{ student.class }}</td>
+                        <td>{{ student.department or '—' }}</td>
+                        <td>{{ student.phone or student.email or '—' }}</td>
+                        <td>
+                            {% if student.guardian_name or student.guardian_phone %}
+                            {{ student.guardian_name or 'Guardian' }}{% if student.guardian_phone %} · {{ student.guardian_phone }}{% endif %}
+                            {% else %}
+                            —
+                            {% endif %}
+                        </td>
+                        <td>{{ 'Registered' if student.face_encoding else 'Pending' }}</td>
+                        <td><span class="status-pill {{ 'status-present' if student.active else 'status-absent' }}">{{ 'Active' if student.active else 'Inactive' }}</span></td>
+                        <td class="table-actions">
+                            <form method="post" action="{{ url_for('delete_student', student_id=student.id) }}" onsubmit="return confirm('Delete {{ student.name }}?');">
+                                <button type="submit" class="ghost-button">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="muted-copy">No students enrolled yet.</p>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("enrollment-form");
+    const video = document.getElementById("enrollment-video");
+    const overlay = document.getElementById("enrollment-overlay");
+    const placeholder = document.getElementById("enrollment-placeholder");
+    const progress = document.getElementById("enrollment-progress");
+    const startButton = document.getElementById("enrollment-start-camera");
+    const stopButton = document.getElementById("enrollment-stop-camera");
+
+    startButton.addEventListener("click", async () => {
+        const result = await VisionMark.startCamera(video, overlay);
+        if (!result.success) {
+            progress.textContent = "Camera unavailable";
+            VisionMark.showToast(result.message || "Unable to start camera.", "error");
+            return;
+        }
+        placeholder.classList.add("is-hidden");
+        progress.textContent = "Camera ready";
+    });
+
+    stopButton.addEventListener("click", () => {
+        VisionMark.stopCamera(video, overlay);
+        placeholder.classList.remove("is-hidden");
+        progress.textContent = "Camera stopped";
+    });
+
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        if (!video.srcObject) {
+            VisionMark.showToast("Start the camera before enrolling.", "error");
+            return;
+        }
+
+        progress.textContent = "Capturing samples...";
+        const frames = await VisionMark.captureFrames(video, {{ training_images_count + 5 }}, 220, progress);
+
+        const payload = {
+            name: form.name.value,
+            roll_number: form.roll_number.value,
+            class_name: form.class_name.value,
+            department: form.department.value,
+            email: form.email.value,
+            phone: form.phone.value,
+            guardian_name: form.guardian_name.value,
+            guardian_phone: form.guardian_phone.value,
+            frames
+        };
+
+        const result = await VisionMark.postJSON("{{ url_for('api_enroll_student') }}", payload);
+        if (result.success) {
+            VisionMark.showToast(result.message, "success");
+            window.location.reload();
+        } else {
+            progress.textContent = "Capture failed";
+            VisionMark.showToast(result.message || "Enrollment failed.", "error");
+        }
+    });
+});
+</script>
+{% endblock %}

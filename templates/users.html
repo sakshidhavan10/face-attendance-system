@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Users{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h2>Users</h2>
+        <p>Create admin, teacher, or student users and manage existing access from the browser interface.</p>
+    </div>
+    <div class="hero-badge">{{ users|length }} total users</div>
+</section>
+
+<section class="content-grid">
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Create account</span>
+                <h3>Add a new user</h3>
+            </div>
+        </div>
+        <form method="post" class="form-card">
+            <div class="grid-two">
+                <label>
+                    <span>Full name</span>
+                    <input type="text" name="name" required>
+                </label>
+                <label>
+                    <span>Username</span>
+                    <input type="text" name="username" required>
+                </label>
+            </div>
+            <label>
+                <span>Email</span>
+                <input type="email" name="email" required>
+            </label>
+            <div class="grid-two">
+                <label>
+                    <span>Password</span>
+                    <input type="password" name="password" required>
+                </label>
+                <label>
+                    <span>Role</span>
+                    <select name="role">
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="student">Student</option>
+                    </select>
+                </label>
+            </div>
+            <button class="primary-button" type="submit">Create user</button>
+        </form>
+    </article>
+
+    <article class="glass-panel">
+        <div class="panel-header">
+            <div>
+                <span class="eyebrow">Existing users</span>
+                <h3>Manage access</h3>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.name }}</td>
+                        <td>{{ user.username }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.role }}</td>
+                        <td class="table-actions">
+                            {% if user.id != current_user.id %}
+                            <form method="post" action="{{ url_for('delete_user', user_id=user.id) }}" onsubmit="return confirm('Delete {{ user.username }}?');">
+                                <button type="submit" class="ghost-button">Delete</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+</section>
+{% endblock %}

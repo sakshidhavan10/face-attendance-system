@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Records{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Attendance history</span>
+        <h2>Records</h2>
+        <p>Filter attendance by date, student, class, session, or status and export the result set to CSV.</p>
+    </div>
+    <a class="secondary-button" href="{{ url_for('export_attendance_csv', date=filters.date, student_id=filters.student_id, class_name=filters.class_name, session_id=filters.session_id, status=filters.status) }}">Export CSV</a>
+</section>
+
+<section class="glass-panel">
+    <form method="get" class="filters-row">
+        <label>
+            <span>Date</span>
+            <input type="date" name="date" value="{{ filters.date }}">
+        </label>
+        <label>
+            <span>Student</span>
+            <select name="student_id">
+                <option value="">All students</option>
+                {% for student in students %}
+                <option value="{{ student.id }}" {% if filters.student_id == student.id|string %}selected{% endif %}>{{ student.name }} ({{ student.roll_number }})</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Class</span>
+            <select name="class_name">
+                <option value="">All classes</option>
+                {% for class_name in classes %}
+                <option value="{{ class_name }}" {% if filters.class_name == class_name %}selected{% endif %}>{{ class_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Session</span>
+            <select name="session_id">
+                <option value="">All sessions</option>
+                {% for session in sessions %}
+                <option value="{{ session.id }}" {% if filters.session_id == session.id|string %}selected{% endif %}>{{ session.session_name }} · {{ session.class_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Status</span>
+            <select name="status">
+                <option value="">All statuses</option>
+                {% for option in ['Present', 'Late', 'Absent', 'Excused'] %}
+                <option value="{{ option }}" {% if filters.status == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="primary-button" type="submit">Apply filters</button>
+    </form>
+</section>
+
+<section class="metrics-grid">
+    <article class="metric-panel"><span>Attended</span><strong>{{ total_present }}</strong></article>
+    <article class="metric-panel"><span>Late</span><strong>{{ late_count }}</strong></article>
+    <article class="metric-panel"><span>Absent</span><strong>{{ absent_count }}</strong></article>
+    <article class="metric-panel"><span>Attendance rate</span><strong>{{ attendance_rate }}%</strong></article>
+</section>
+
+<section class="glass-panel">
+    {% if attendance %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Roll No</th>
+                    <th>Class</th>
+                    <th>Session</th>
+                    <th>Subject</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Status</th>
+                    <th>Method</th>
+                    {% if current_user.role in ['admin', 'teacher'] %}<th></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in attendance %}
+                <tr>
+                    <td>{{ row.name }}</td>
+                    <td>{{ row.roll_number }}</td>
+                    <td>{{ row.class }}</td>
+                    <td>{{ row.session_name or 'General' }}</td>
+                    <td>{{ row.subject_name or '—' }}</td>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.time }}</td>
+                    <td><span class="status-pill status-{{ row.status|lower }}">{{ row.status }}</span></td>
+                    <td>{{ row.method or '—' }}</td>
+                    {% if current_user.role in ['admin', 'teacher'] %}
+                    <td>
+                        <form method="post" action="{{ url_for('update_attendance_status', attendance_id=row.id) }}" class="inline-form">
+                            <select name="status">
+                                {% for option in ['Present', 'Absent', 'Late', 'Excused'] %}
+                                <option value="{{ option }}" {% if row.status == option %}selected{% endif %}>{{ option }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="ghost-button">Update</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted-copy">No attendance records found for the selected filters.</p>
+    {% endif %}
+</section>
+{% endblock %}

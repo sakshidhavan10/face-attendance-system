@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Reports{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div>
+        <span class="eyebrow">Reporting</span>
+        <h2>Attendance reports</h2>
+        <p>Review daily, monthly, student-wise, class-wise, and session-wise attendance from the browser app.</p>
+    </div>
+</section>
+
+<section class="glass-panel">
+    <div class="report-tabs">
+        <a href="{{ url_for('reports', type='daily') }}" class="{% if report_type == 'daily' %}active{% endif %}">Daily</a>
+        <a href="{{ url_for('reports', type='monthly') }}" class="{% if report_type == 'monthly' %}active{% endif %}">Monthly</a>
+        <a href="{{ url_for('reports', type='student') }}" class="{% if report_type == 'student' %}active{% endif %}">Student-wise</a>
+        <a href="{{ url_for('reports', type='class') }}" class="{% if report_type == 'class' %}active{% endif %}">Class-wise</a>
+        <a href="{{ url_for('reports', type='session') }}" class="{% if report_type == 'session' %}active{% endif %}">Session-wise</a>
+    </div>
+
+    {% if report_type == 'monthly' %}
+    <form method="get" class="filters-row">
+        <input type="hidden" name="type" value="monthly">
+        <label>
+            <span>Month</span>
+            <input type="number" min="1" max="12" name="month" value="{{ request.args.get('month', today.month) }}">
+        </label>
+        <label>
+            <span>Year</span>
+            <input type="number" min="2023" max="{{ current_year + 1 }}" name="year" value="{{ request.args.get('year', current_year) }}">
+        </label>
+        <button class="primary-button" type="submit">Load report</button>
+    </form>
+    {% elif report_type == 'student' %}
+    <form method="get" class="filters-row">
+        <input type="hidden" name="type" value="student">
+        <label>
+            <span>Student</span>
+            <select name="student_id">
+                {% for student in students %}
+                <option value="{{ student.id }}" {% if request.args.get('student_id') == student.id|string %}selected{% endif %}>{{ student.name }} ({{ student.roll_number }})</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="primary-button" type="submit">Load report</button>
+    </form>
+    {% elif report_type == 'class' %}
+    <form method="get" class="filters-row">
+        <input type="hidden" name="type" value="class">
+        <label>
+            <span>Class</span>
+            <select name="class_name">
+                {% for class_name in classes %}
+                <option value="{{ class_name }}" {% if request.args.get('class_name') == class_name %}selected{% endif %}>{{ class_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Start date</span>
+            <input type="date" name="start_date" value="{{ request.args.get('start_date', (today.replace(day=1)).isoformat()) }}">
+        </label>
+        <label>
+            <span>End date</span>
+            <input type="date" name="end_date" value="{{ request.args.get('end_date', today.isoformat()) }}">
+        </label>
+        <button class="primary-button" type="submit">Load report</button>
+    </form>
+    {% elif report_type == 'session' %}
+    <form method="get" class="filters-row">
+        <input type="hidden" name="type" value="session">
+        <label>
+            <span>Class</span>
+            <select name="class_name">
+                <option value="">All classes</option>
+                {% for class_name in classes %}
+                <option value="{{ class_name }}" {% if request.args.get('class_name') == class_name %}selected{% endif %}>{{ class_name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Session status</span>
+            <select name="session_status">
+                <option value="">All statuses</option>
+                {% for option in ['Open', 'Closed'] %}
+                <option value="{{ option }}" {% if request.args.get('session_status') == option %}selected{% endif %}>{{ option }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span>Start date</span>
+            <input type="date" name="start_date" value="{{ request.args.get('start_date', today.isoformat()) }}">
+        </label>
+        <label>
+            <span>End date</span>
+            <input type="date" name="end_date" value="{{ request.args.get('end_date', today.isoformat()) }}">
+        </label>
+        <button class="primary-button" type="submit">Load report</button>
+    </form>
+    {% else %}
+    <form method="get" class="filters-row">
+        <input type="hidden" name="type" value="daily">
+        <label>
+            <span>Date</span>
+            <input type="date" name="date" value="{{ request.args.get('date', today.isoformat()) }}">
+        </label>
+        <button class="primary-button" type="submit">Load report</button>
+    </form>
+    {% endif %}
+</section>
+
+{% if report_type == 'daily' and summary %}
+<section class="metrics-grid">
+    <article class="metric-panel"><span>Present</span><strong>{{ summary.present_count }}</strong></article>
+    <article class="metric-panel"><span>Late</span><strong>{{ summary.late_count }}</strong></article>
+    <article class="metric-panel"><span>Absent</span><strong>{{ summary.absent_count }}</strong></article>
+    <article class="metric-panel"><span>Total</span><strong>{{ summary.total_count }}</strong></article>
+</section>
+{% elif report_type == 'student' and summary %}
+<section class="metrics-grid">
+    <article class="metric-panel"><span>Attended</span><strong>{{ summary.present_days }}</strong></article>
+    <article class="metric-panel"><span>Total records</span><strong>{{ summary.total_days }}</strong></article>
+    <article class="metric-panel"><span>Rate</span><strong>{{ summary.attendance_rate }}%</strong></article>
+</section>
+{% elif report_type == 'session' and summary %}
+<section class="metrics-grid">
+    <article class="metric-panel"><span>Total sessions</span><strong>{{ summary.total_sessions }}</strong></article>
+    <article class="metric-panel"><span>Open</span><strong>{{ summary.open_sessions }}</strong></article>
+    <article class="metric-panel"><span>Closed</span><strong>{{ summary.closed_sessions }}</strong></article>
+</section>
+{% endif %}
+
+<section class="glass-panel">
+    {% if report_data %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    {% for key in report_data[0].keys() %}
+                    <th>{{ key.replace('_', ' ')|title }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    {% for value in row.values() %}
+                    <td>{{ value }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="muted-copy">Choose report filters to load attendance data.</p>
+    {% endif %}
+</section>
+{% endblock %}

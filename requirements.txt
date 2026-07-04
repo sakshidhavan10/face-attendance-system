@@ -1,0 +1,13 @@
+Flask
+bcrypt
+numpy
+opencv-contrib-python
+opencv-python
+pandas
+Pillow
+psycopg2-binary
+pyarrow
+python-dotenv
+scikit-learn
+streamlit
+streamlit-authenticator

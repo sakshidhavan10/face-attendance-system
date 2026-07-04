@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}VisionMark | Login{% endblock %}
+
+{% block auth_content %}
+<section class="auth-grid">
+    <div class="hero-panel">
+        <span class="eyebrow">Browser Edition</span>
+        <h1>VisionMark</h1>
+        <p>Real-time attendance with face recognition, now powered by HTML, CSS, JavaScript, and a Python backend.</p>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <strong>Live</strong>
+                <span>Webcam attendance</span>
+            </div>
+            <div class="stat-card">
+                <strong>Roles</strong>
+                <span>Admin, teacher, student</span>
+            </div>
+            <div class="stat-card">
+                <strong>Secure</strong>
+                <span>PostgreSQL + bcrypt</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-panel">
+        <div class="panel-header">
+            <span class="eyebrow">Welcome back</span>
+            <h2>Sign in</h2>
+        </div>
+
+        <form method="post" class="form-card">
+            <label>
+                <span>Username</span>
+                <input type="text" name="username" placeholder="Enter your username">
+            </label>
+            <label>
+                <span>Password</span>
+                <input type="password" name="password" placeholder="Enter your password">
+            </label>
+            <button class="primary-button" type="submit">Login</button>
+        </form>
+
+        <div class="divider"><span>or</span></div>
+
+        <form method="post" action="{{ url_for('signup') }}" class="form-card form-card-muted">
+            <div class="grid-two">
+                <label>
+                    <span>Full name</span>
+                    <input type="text" name="name" placeholder="John Doe">
+                </label>
+                <label>
+                    <span>Username</span>
+                    <input type="text" name="username" placeholder="johndoe">
+                </label>
+            </div>
+            <label>
+                <span>Email</span>
+                <input type="email" name="email" placeholder="john@example.com">
+            </label>
+            <div class="grid-two">
+                <label>
+                    <span>Password</span>
+                    <input type="password" name="password" placeholder="Minimum 6 characters">
+                </label>
+                <label>
+                    <span>Confirm password</span>
+                    <input type="password" name="confirm_password" placeholder="Repeat password">
+                </label>
+            </div>
+            <button class="secondary-button" type="submit">Create student account</button>
+        </form>
+    </div>
+</section>
+{% endblock %}
